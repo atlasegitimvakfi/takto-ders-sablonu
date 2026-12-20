@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Takto ders sunumu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Rubik:wght@700;800&display=swap" rel="stylesheet">
+
+<script>
+/* =====================================================================
+   TAKTO DERS SUNUMU ŞABLONU · sürüm 1 · 20 Aralık 2026
+
+   Bu dosya tek başına çalışır: çift tıklayın, tarayıcıda açılır.
+   Yeni ders için dosyayı kopyalayın, adını değiştirin.
+   Dersin bütün içeriği aşağıdaki DERS nesnesindedir. Yalnız onu değiştirin.
+   "ŞABLON MOTORU" satırından sonrasına dokunmayın: yerleşim, yazı boyları
+   ve renkler oradadır, bütün Takto derslerinde aynıdır.
+
+   TUŞLAR   → ve boşluk: ileri · ←: geri · N: öğretmen notu
+            G: bütün slaytlar yan yana (denetim) · F: tam ekran
+
+   ---------------------------------------------------------------------
+   YAPAY ZEKÂYA NOT (bu dosyayı düzenleyen model için)
+   ---------------------------------------------------------------------
+   1. Yalnız DERS nesnesini değiştir. CSS'e, motora, sınıf adlarına dokunma;
+      yeni slayt türü ya da yeni alan uydurma. Aşağıdaki türler yetmiyorsa
+      kullanıcıya söyle, "embed" türünü öner.
+   2. Bir slayt, bir iş, bir odak. Slaytta iki iş varsa iki slayt yap
+      (tahmin et + dene = iki slayt).
+   3. Perdede yalnız öğrencinin okuyacağı yazı olur, öğrenciye "sen" diye
+      yazılır. Öğretmene söylenecek her şey "notes" alanına, "siz" diye.
+   4. Tam ve doğal cümle kur. Sözcük sayısı (başlık hariç, perdede görünen):
+        ask 8–24 · goal 10–24 · quiz 12–30 · concept 22–50
+        task 15–55 · end 8–45
+      "lead" (başlığın altındaki görev cümlesi) en çok 14 sözcük.
+   5. concept: en çok İKİ tanım ("terms"). Dört tanım = iki slayt.
+      task: en çok 5 madde. goal: 3–4 madde. quiz: 3 seçenek.
+   6. Sıra: önce öğrencinin fikri, sonra tanım. Ders açık bir soruyla (ask)
+      ve tahminle (quiz) açılır; hedefler (goal) ve tanımlar (concept)
+      ondan sonra gelir. Deney "task" slaytında yapılır, süresi yazılır.
+   7. Emoji, fotoğraf, hazır simge yok. Resim "art" alanıyla verilir
+      (aşağıda). Kırmızı yalnız hata içindir.
+   8. Takto komutu uydurma. Kod slaytında yalnız düz Python ya da
+      kullanıcının verdiği gerçek Takto komutları olur.
+   9. Bitince G tuşuyla açılan denetim sayfasına baktır: kırmızı etiketli
+      slayt (taşıyor, sözcük fazla) kalmamalı.
+
+   ---------------------------------------------------------------------
+   SLAYT TÜRLERİ  (kind)
+   ---------------------------------------------------------------------
+   title    Kapak.            title, subtitle, art
+   ask      Açık soru.        question, hint, art
+   quiz     Tahmin sorusu.    question, options[3], answer (0'dan sayılır),
+                              explain, art (isteğe bağlı, solda)
+   goal     Bugün ne yapacağız. title, items[3–4]
+   concept  Kavram.           title, text, terms[{term, def}] (en çok 2), art
+   build    Düzeneği kur.     title, cubes[] (yukarıdan aşağı), items[]
+   code     Kod.              title, py, steps[]
+   task     Etkinlik, deney.  title, lead, minutes, items[≤5], art
+   table    Veri tablosu.     title, lead, columns[], rows[][] ya da blank: 5
+   embed    Kendi etkileşimli sayfanız. title, lead, html
+   end      Kapanış.          title, items[], text
+
+   Her slaytta isteğe bağlı: notes (öğretmen notu, N tuşuyla açılır).
+
+   YAZI İÇİNDE   **kalın**   `vurgulu sözcük`   H_{2}O   OH^{-}
+
+   ---------------------------------------------------------------------
+   RESİMLER  (art)  — slayt başına tek resim
+   ---------------------------------------------------------------------
+   { takto: ["hoparlor", "renk"] }            taktolar yan yana, adlarıyla
+   { takto: ["hoparlor", "renk"], kule: true } üst üste yapışık (yukarıdan aşağı)
+        adlar: ekran · hoparlor · cevirmeli · mesafe · motor · mikrofon · hareket · renk
+   { erlen: [{ renk: "#ffffff", ad: "asidik" }, { renk: "#f7a8cf", ad: "bazik" }] }
+        bir ile dört erlen; "renk" içindeki sıvının rengi
+   { grafik: { x: [...], y: [...], xAd: "...", yAd: "...", isaret: 4, isaretAd: "..." } }
+        çizgi grafik; "isaret" halka içine alınacak noktanın sırası
+   { led: ["..####..", ".#....#.", ...8 satır] }   8×8 Ekran Taktosu şekli
+   { py: `...` }                               kod kutusu
+   { svg: `<svg viewBox="0 0 800 600">...</svg>` }
+        kendi çiziminiz: düz renk, 6 px koyu kontur (#55504a), gölge = aynı
+        rengin koyusu; degrade, fotoğraf, emoji yok
+
+   embed.html içinde kendi <script> etiketinizi kapatırken <\/script> yazın.
+   ===================================================================== */
+
+const DERS = {
+  title: "Dersin adı",
+  label: "Ders · Sınıf",        // örnek: "Kimya · 11. sınıf"
+  badge: "Konu",                 // örnek: "Asitler ve bazlar"
+  // color: "#3fb6c2",           // üst şeridin ve rozetlerin rengi; yazmazsanız Takto sarısı
+
+  slides: [
+    {
+      kind: "title",
+      title: "Dersin adı",
+      subtitle: "Bu derste ne yapılacağını söyleyen tek cümle.",
+      art: { takto: ["ekran", "hoparlor"] },
+      notes: "Öğretmen notu buraya yazılır, N tuşuyla açılır. Öğretmene söylenecek her şey perdeye değil buraya gelir.",
+    },
+    {
+      kind: "ask",
+      question: "Dersi açan soruyu buraya yazın.",
+      hint: "Tek doğru cevabı olmayan bir soru seçin: öğrenci kendi fikrini söylesin.",
+      art: { led: ["..####..", ".#....#.", "......#.", ".....#..", "....#...", "....#...", "........", "....#..."] },
+      notes: "Cevabı siz vermeyin. Birkaç öğrenciden fikir alın, tahtaya yazın; tanım daha sonra gelir.",
+    },
+    {
+      kind: "quiz",
+      question: "Tahmin sorusu: sence ne olacak?",
+      options: [
+        "Birinci seçenek, kısa bir cümle.",
+        "İkinci seçenek, bu örnekte doğru olan.",
+        "Üçüncü seçenek, akla yatkın bir yanlış.",
+      ],
+      answer: 1,
+      explain: "Doğru cevabın bir cümlelik nedeni buraya gelir.",
+      notes: "Önce herkes tahminini defterine yazsın. Sonra bir seçeneğe dokunun: doğru cevap ve nedeni görünür.",
+    },
+    {
+      kind: "goal",
+      title: "Bugün ne yapacağız?",
+      items: [
+        "Birinci iş, öğrencinin yapacağı şey olarak.",
+        "İkinci iş, yine tam bir cümleyle.",
+        "Üçüncü iş. En çok dört madde olur.",
+      ],
+    },
+    {
+      kind: "concept",
+      title: "Kavramın adı",
+      text: "Kavramı öğrencinin bildiği bir örnekten başlayarak iki cümleyle anlatın. Tanımlar aşağıya, resim sağa gelir.",
+      terms: [
+        { term: "Birinci terim", def: "Terimin kısa ve örnekli tanımı, tam cümleyle." },
+        { term: "İkinci terim", def: "Bir slaytta en çok iki tanım olur." },
+      ],
+      art: { takto: ["mesafe"] },
+      notes: "Bu tanımı sınıfta nasıl anlatacağınızı yazın: düz Türkçesi, bir örnek, sınıfa soracağınız soru, sık yapılan yanlış.",
+    },
+    {
+      kind: "concept",
+      title: "Grafikli kavram",
+      text: "Sağdaki resim bir grafik de olabilir. Sayıları x ve y listelerine yazın, önemli noktayı halka içine alın. Grafiğin ne gösterdiğini burada bir cümleyle söyleyin.",
+      art: { grafik: { x: [0, 1, 2, 3, 4, 5], y: [2, 3, 5, 9, 14, 15], xAd: "Yatay eksenin adı", yAd: "Dikey eksenin adı", isaret: 3, isaretAd: "önemli nokta" } },
+    },
+    {
+      kind: "build",
+      title: "Taktoları hazırla",
+      cubes: ["ekran", "mesafe"],
+      items: [
+        "Hangi takto nereye gelecek, sırayla yazın.",
+        "Taktolar yalnız üst ve alt yüzünden yapışır.",
+        "Son adım: taktoları aç, bilgisayara bağla.",
+      ],
+    },
+    {
+      kind: "code",
+      title: "Programı oku",
+      py: `sayac = 0
+
+for i in range(5):
+    sayac = sayac + 2
+    print("Adım", i, "sayaç", sayac)`,
+      steps: [
+        "Kodun her parçasını bir adımda anlatın.",
+        "Yalnız düz Python ya da gerçek Takto komutları yazın.",
+        "Üç dört adım yeter.",
+      ],
+    },
+    {
+      kind: "task",
+      title: "Eller taktoda",
+      lead: "Öğrencinin ne yapacağını tek cümleyle buraya yazın.",
+      minutes: 20,
+      items: [
+        "Yapılacak ilk iş, kısa bir cümleyle.",
+        "Her madde tek bir iş söyler.",
+        "En çok beş madde olur.",
+        "Bitirenler için ek bir görev.",
+      ],
+      art: { takto: ["ekran", "mesafe"], kule: true },
+      notes: "Süre rozetine dokununca geri sayım başlar, yeniden dokununca durur.",
+    },
+    {
+      kind: "table",
+      title: "Ölçümlerini yaz",
+      lead: "Tabloyu defterine çiz, her ölçümden sonra bir satır doldur.",
+      columns: ["Birinci sütun", "İkinci sütun", "Üçüncü sütun"],
+      rows: [["örnek satır", "12", "3"]],
+      blank: 4,
+    },
+    {
+      kind: "embed",
+      title: "Kendi etkileşimli sayfanız",
+      lead: "Hazırladığınız HTML sayfası bu çerçevenin içinde çalışır.",
+      html: `<style>
+  body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 5vh;
+         font-family: Nunito, system-ui, sans-serif; font-weight: 800; font-size: 5.5vh; color: #2b2a24; }
+  input { width: 50vw; height: 6vh; accent-color: #e0a020; }
+  b { font-family: Rubik, sans-serif; font-size: 16vh; line-height: 1; }
+</style>
+<label>Sürgüyü çekin</label>
+<input id="s" type="range" min="0" max="100" value="40">
+<b id="v">40</b>
+<script>
+  const s = document.getElementById("s");
+  s.oninput = () => (document.getElementById("v").textContent = s.value);
+<\/script>`,
+      notes: "Bu örnek yalnız çerçevenin çalıştığını gösterir. Yerine kendi sayfanızın HTML'ini koyun.",
+    },
+    {
+      kind: "end",
+      title: "Bugün ne öğrendik?",
+      items: [
+        "Dersten akılda kalacak birinci cümle.",
+        "İkinci cümle.",
+        "Üçüncü cümle.",
+      ],
+      text: "Çıkış sorusu: öğrencinin defterine cevap yazacağı tek soru.",
+    },
+  ],
+};
+</script>
+
+<!-- ============================ ŞABLON MOTORU ============================
+     Buradan sonrası bütün Takto derslerinde aynıdır. Değiştirmeyin. -->
+<style>
+:root {
+  --accent: #e0a020; --accent-text: #8a5a06; --accent-tint: #fcf1d3;
+  --second: #8db23a; --second-deep: #6f9226; --second-text: #3f6b12; --second-tint: #eef5dc;
+  --bg: #f7f5ee; --panel: #fff; --ink: #2b2a24; --muted: #6b675c;
+  --line: #e5e1d6; --line-strong: #cfc9ba; --line-deep: #b3ac9a; --danger: #c8372d;
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Rubik", "Nunito", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); font-family: var(--font); color: var(--ink); }
+button { font: inherit; color: inherit; }
+
+/* sahne: 1920 × 1080, pencereye ölçeklenir */
+.ls-show { position: fixed; inset: 0; background: var(--bg); overflow: hidden; user-select: none; }
+.ls-stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+  transform: translate(-50%, -50%) scale(var(--s, 1)); background: var(--bg); overflow: hidden; }
+.ls-stage::before, .ls-stage::after { content: ""; position: absolute; border-radius: 180px; pointer-events: none; }
+.ls-stage::before { right: -220px; top: -260px; width: 760px; height: 760px; background: var(--cat, var(--accent)); opacity: .09; transform: rotate(14deg); }
+.ls-stage::after { left: -260px; bottom: -300px; width: 640px; height: 640px; background: var(--second); opacity: .1; transform: rotate(-10deg); }
+
+.ls-slide { position: absolute; inset: 0; padding: 100px 120px 150px; display: flex; flex-direction: column; gap: 36px;
+  font-size: 48px; line-height: 1.3; z-index: 1; }
+.ls-slide-top { position: absolute; top: 0; left: 0; right: 0; height: 18px; background: var(--cat, var(--accent)); }
+.ls-slide h1 { margin: 0; font-family: var(--font-display); font-size: 112px; line-height: 1.04; font-weight: 800; }
+.ls-slide h2 { margin: 0; font-family: var(--font-display); font-size: 84px; line-height: 1.08; font-weight: 800; }
+.ls-slide p { margin: 0; }
+.ls-slide code { padding: 0 .16em; border-radius: 12px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: var(--accent-tint); font-family: inherit; font-weight: 800; }
+.ls-slide sub, .ls-slide sup { font-size: .62em; line-height: 0; }
+.ls-slide-foot { position: absolute; left: 120px; right: 120px; bottom: 44px; display: flex; justify-content: space-between;
+  align-items: center; font-size: 30px; font-weight: 800; color: var(--muted); }
+.ls-foot-brand { display: flex; align-items: flex-end; gap: 20px; }
+.ls-foot-brand img { height: 44px; width: auto; }
+.ls-foot-brand > span { position: relative; top: 2.5px; line-height: 1; }
+.ls-foot-logo { font-family: var(--font-display); font-size: 40px; line-height: 1; color: var(--ink); }
+
+.ls-text { display: flex; flex-direction: column; gap: 24px; font-size: 50px; }
+.ls-hint { font-size: 40px; color: var(--muted); font-weight: 700; }
+.ls-lead { margin-top: -12px !important; font-size: 40px; font-weight: 700; line-height: 1.25; color: var(--muted); }
+.ls-lead strong { color: var(--ink); }
+.ls-coin { flex: none; width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; background: #fff;
+  color: var(--ink); border: 6px solid var(--cat, var(--accent)); font-family: var(--font-display); font-size: 38px;
+  font-weight: 800; box-shadow: 0 5px 0 rgba(43, 42, 36, .14); }
+.ls-box { flex: none; width: 60px; height: 60px; margin-top: 6px; border-radius: 16px; border: 5px solid var(--cat, var(--accent)); background: #fff; }
+.ls-check { flex: none; width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center;
+  background: var(--second); color: var(--second-text); font-weight: 900; font-size: 48px; }
+.ls-side { display: flex; justify-content: center; align-items: center; min-width: 0; min-height: 0; }
+.ls-side > svg, .ls-own > svg { display: block; max-width: 100%; max-height: 660px; height: auto; }
+.ls-own { display: flex; justify-content: center; width: 100%; }
+
+/* rozetler */
+.ls-card-no { display: inline-flex; align-items: center; padding: 8px 24px; border-radius: 18px; background: var(--ink); color: #fff;
+  font-family: var(--font-display); font-weight: 800; font-size: 34px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.ls-concept { display: inline-flex; align-items: center; gap: 18px; padding: 10px 36px 10px 10px; border-radius: 36px;
+  background: var(--panel); border: 4px solid var(--cat, var(--accent)); font-weight: 800; font-size: 40px; white-space: nowrap; }
+.ls-concept i { width: 72px; height: 72px; border-radius: 22px; background: var(--cat, var(--accent)); display: grid; place-items: center; }
+.ls-concept i svg { width: 44px; height: 44px; }
+.ls-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.ls-pill.big { display: inline-flex; align-items: center; flex: none; padding: 8px 28px; border-radius: 999px; font-size: 32px;
+  font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ls-timer-btn { cursor: pointer; border: 5px solid var(--cat, var(--accent)); background: #fff; color: var(--ink);
+  box-shadow: 0 6px 0 rgba(43, 42, 36, .14); }
+.ls-timer-btn.run { font-family: var(--font-display); font-size: 56px; padding: 4px 32px; }
+.ls-timer-btn.paused { border-style: dashed; color: var(--muted); }
+.ls-timer-btn.done { background: var(--second-tint); border-color: var(--second-deep); color: var(--second-text); }
+
+/* kapak */
+.ls-title-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 80px; align-items: center; }
+.ls-title-text { display: flex; flex-direction: column; align-items: flex-start; gap: 36px; }
+.ls-sub { font-size: 52px; color: var(--muted); font-weight: 700; }
+
+/* listeler */
+.ls-goal, .ls-task, .ls-end, .ls-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 34px; font-size: 54px; }
+.ls-goal li, .ls-task li, .ls-end li, .ls-steps li { display: flex; align-items: flex-start; gap: 32px; }
+.ls-fill { flex: 1; min-height: 0; justify-content: safe center; gap: 34px; font-size: 62px; line-height: 1.2; padding: 44px 0 56px; }
+.ls-fill > li { align-items: center; gap: 36px; padding: 34px 44px; border-radius: 34px; background: #fff; border: 4px solid var(--line);
+  box-shadow: 0 8px 0 rgba(43, 42, 36, .07); }
+.ls-fill.m { gap: 26px; font-size: 54px; } .ls-fill.m > li { padding: 26px 40px; }
+.ls-fill.s { gap: 20px; font-size: 48px; } .ls-fill.s > li { padding: 18px 36px; border-radius: 28px; }
+.ls-fill.xs { gap: 14px; font-size: 42px; } .ls-fill.xs > li { padding: 12px 32px; border-radius: 24px; }
+.ls-steps { font-size: 44px; gap: 26px; }
+.ls-steps .ls-coin { width: 60px; height: 60px; border-radius: 18px; font-size: 34px; }
+.ls-task-head { display: flex; align-items: center; gap: 32px; }
+
+/* soru */
+.ls-ask { flex: 1; display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 90px; align-items: center; }
+.ls-ask.solo { grid-template-columns: minmax(0, 1200px); justify-content: center; }
+.ls-ask > div:last-child { display: flex; flex-direction: column; gap: 36px; }
+.ls-question { font-family: var(--font-display); font-weight: 800; font-size: 84px; line-height: 1.08; }
+
+/* kavram */
+.ls-concept-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 860px); gap: 70px; align-items: center; }
+.ls-concept-grid.solo { grid-template-columns: minmax(0, 1200px); justify-content: center; }
+.ls-concept-grid.mid, .ls-concept-grid.long { grid-template-columns: minmax(0, 1fr) minmax(0, 700px); gap: 56px; }
+.ls-concept-grid.mid .ls-text { font-size: 43px; }
+.ls-concept-grid.mid .ls-terms { gap: 20px; }
+.ls-concept-grid.mid .ls-terms dt { font-size: 42px; }
+.ls-concept-grid.mid .ls-terms dd { font-size: 35px; }
+.ls-concept-grid.long .ls-text { font-size: 37px; }
+.ls-concept-grid.long .ls-terms { gap: 16px; }
+.ls-concept-grid.long .ls-terms dt { font-size: 38px; }
+.ls-concept-grid.long .ls-terms dd { font-size: 31px; }
+.ls-terms { margin: 12px 0 0; display: flex; flex-direction: column; gap: 26px; }
+.ls-terms > div { display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 26px; align-items: center; }
+.ls-terms dt { grid-column: 2; font-family: var(--font-display); font-size: 46px; font-weight: 800; line-height: 1.1; }
+.ls-terms dd { grid-column: 2; margin: 4px 0 0; font-size: 40px; line-height: 1.2; color: var(--muted); }
+.ls-term-mark { grid-row: 1 / span 2; justify-self: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cat, var(--accent)); }
+
+/* iki sütun: kod, etkinlik, düzenek */
+.ls-code-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1000px) minmax(0, 1fr); gap: 70px; align-items: center; }
+.ls-task-grid { grid-template-columns: minmax(0, 720px) minmax(0, 1fr); gap: 56px; }
+.ls-task-grid.solo { grid-template-columns: minmax(0, 1fr); }
+.ls-task-grid .ls-task { font-size: 38px; gap: 22px; }
+.ls-task-grid .ls-task li { gap: 22px; }
+.ls-task-grid .ls-box { width: 44px; height: 44px; margin-top: 2px; }
+.ls-build { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 90px; align-items: center; }
+
+/* kod kutusu */
+.ls-py { margin: 0; width: 100%; padding: 24px 26px; border-radius: 24px; background: var(--panel); border: 3px solid var(--line);
+  font-family: var(--font-mono); font-size: 34px; line-height: 1.45; text-align: left; overflow: hidden; }
+.ls-slide .ls-py code { display: block; padding: 0; border-radius: 0; background: none; font-family: inherit; font-weight: 500; }
+.ls-py .py-line { display: block; white-space: pre; }
+.py-k { color: #8a3ea8; font-weight: 700; } .py-s { color: #3f6b12; } .py-c { color: var(--muted); } .py-n { color: #b0541a; }
+
+/* tahmin */
+.ls-quiz { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.ls-quiz-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 60px; align-items: center; }
+.ls-quiz-grid.solo { grid-template-columns: minmax(0, 1fr); }
+.ls-option { width: 100%; min-height: 120px; display: flex; align-items: center; gap: 28px; padding: 18px 32px;
+  border: 5px solid var(--line-strong); border-radius: 32px; background: var(--panel); color: var(--ink); font-size: 44px;
+  font-weight: 800; line-height: 1.2; text-align: left; cursor: pointer; }
+.ls-option:hover { border-color: var(--cat, var(--accent)); }
+.ls-quiz.revealed .ls-option { opacity: .45; }
+.ls-quiz.revealed .ls-option.correct { opacity: 1; border-color: var(--second-deep); background: var(--second-tint); box-shadow: 0 8px 0 var(--second-deep); }
+.ls-quiz.revealed .ls-option.correct::after { content: "✓"; margin-left: auto; color: var(--second-text); font-size: 52px; font-weight: 900; }
+.ls-explain { min-height: 1.3em; font-size: 40px; font-weight: 700; color: var(--second-text); }
+
+/* kapanış */
+.ls-end-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 48px; }
+.ls-end-title { font-size: 96px !important; }
+.ls-end-grid .ls-text { padding: 26px 40px; border-radius: 34px; background: color-mix(in srgb, var(--cat, var(--accent)) 12%, #fff); font-weight: 700; }
+.ls-end-grid.m { gap: 34px; } .ls-end-grid.m .ls-end { font-size: 46px; gap: 24px; } .ls-end-grid.m .ls-text { font-size: 42px; }
+.ls-end-grid.s { gap: 26px; } .ls-end-grid.s .ls-end { font-size: 40px; gap: 18px; } .ls-end-grid.s .ls-text { font-size: 37px; }
+
+/* tablo */
+.ls-table-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.ls-table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 4px solid var(--line-strong);
+  border-radius: 34px; overflow: hidden; font-size: 40px; }
+.ls-table th { padding: 24px 36px; text-align: left; font-family: var(--font-display); font-weight: 800;
+  background: color-mix(in srgb, var(--cat, var(--accent)) 16%, #fff); }
+.ls-table td { height: 84px; padding: 10px 36px; border-top: 4px solid var(--line); font-weight: 700; }
+.ls-table th + th, .ls-table td + td { border-left: 4px solid var(--line); }
+
+/* kendi sayfanız */
+.ls-embed { flex: 1; min-height: 0; width: 100%; border: 4px solid var(--line); border-radius: 34px; background: #fff; }
+
+/* resimler */
+.ls-led-panel { fill: #2b2a24; } .ls-led-on { fill: #ff5a4a; } .ls-led-off { fill: #433532; }
+.ls-chain { display: flex; justify-content: center; align-items: flex-start; gap: 40px; }
+.ls-chain figure, .ls-flasks figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.ls-chain figcaption, .ls-flasks figcaption, .ls-tower-names li { font-family: var(--font-display); font-size: 38px; font-weight: 800; line-height: 1.1; text-align: center; }
+.ls-flasks { display: flex; justify-content: center; align-items: flex-start; gap: 36px; width: 100%; }
+.ls-flasks figure { flex: 0 1 300px; min-width: 0; }
+.ls-flasks svg { width: 100%; height: auto; }
+.ls-flasks.n3 figcaption, .ls-flasks.n4 figcaption { font-size: 32px; }
+.ls-tower { position: relative; display: flex; padding-right: 400px; }
+.ls-tower-names { list-style: none; margin: 0; padding: 0; }
+.ls-tower-names li { position: absolute; right: 0; width: 370px; transform: translateY(-50%); text-align: left; }
+.ls-chart text { font-family: var(--font); font-weight: 800; fill: var(--muted); font-size: 28px; }
+.ls-chart .ax { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; fill: none; }
+.ls-chart .gr { stroke: var(--line); stroke-width: 3; }
+.ls-chart .ln { stroke: var(--ink); stroke-width: 6; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ls-chart .pt { fill: var(--cat, var(--accent)); stroke: var(--ink); stroke-width: 4; }
+.ls-chart .mk { fill: none; stroke: var(--second-deep); stroke-width: 6; }
+.ls-chart .mkt { fill: var(--second-text); font-size: 32px; font-family: var(--font-display); }
+
+/* kumanda (sahne dışı) */
+.ls-bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 999px; background: #fff; border: 2px solid var(--line-strong); font-size: 15px; font-weight: 800;
+  transition: opacity .2s; }
+.idle .ls-bar { opacity: 0; }
+.ls-bar button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.ls-bar button:hover { background: var(--accent-tint); }
+.ls-bar span { padding: 0 8px; font-variant-numeric: tabular-nums; }
+.ls-notes { position: fixed; left: 0; right: 0; bottom: 64px; z-index: 4; max-height: 40vh; overflow-y: auto; margin: 0 auto; max-width: 900px;
+  padding: 16px 22px; border-radius: 18px; background: #fff; border: 2px solid var(--line-strong); font-size: 18px; line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(43, 42, 36, .18); }
+.ls-notes b { display: block; margin-bottom: 4px; color: var(--accent-text); }
+
+/* denetim sayfası (G) */
+.ls-all { position: fixed; inset: 0; z-index: 6; overflow: auto; padding: 28px; background: #e9e6dc; display: none; }
+.all .ls-all { display: block; }
+.ls-all h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 24px; }
+.ls-all > p { margin: 0 0 20px; color: var(--muted); font-weight: 700; }
+.ls-all-grid { display: grid; grid-template-columns: repeat(auto-fill, 480px); gap: 22px; }
+.ls-thumb { cursor: pointer; }
+.ls-thumb-view { position: relative; width: 480px; height: 270px; overflow: hidden; border-radius: 10px; background: var(--bg);
+  box-shadow: 0 2px 8px rgba(43, 42, 36, .2); }
+.ls-thumb-view .ls-stage { left: 0; top: 0; transform: scale(.25); transform-origin: 0 0; }
+.ls-thumb-info { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 2px 0; font-size: 13px; font-weight: 800; }
+.ls-thumb-info span { padding: 2px 8px; border-radius: 999px; background: #fff; }
+.ls-thumb-info .bad { background: var(--danger); color: #fff; }
+.ls-thumb-info .ok { background: var(--second-tint); color: var(--second-text); }
+</style>
+</head>
+<body>
+<div class="ls-show" id="show">
+  <div class="ls-stage" id="stage"></div>
+  <div class="ls-notes" id="notes" hidden></div>
+  <div class="ls-bar">
+    <button data-do="prev" title="Geri (←)">‹</button><span id="count"></span><button data-do="next" title="İleri (→)">›</button>
+    <button data-do="notes" title="N">Notlar</button><button data-do="all" title="G">Bütün slaytlar</button><button data-do="full" title="F">Tam ekran</button>
+  </div>
+  <div class="ls-all" id="all"></div>
+</div>
+
+<script>
+(() => {
+  const D = DERS, S = D.slides;
+  const LOGO = "https://takto.gatev.org/takto_logo/takto_logo-header.png";
+  const CUBES = {
+    ekran: "<g><g stroke=\"#731c19\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M47.51 5.44Q50.00 4.00 52.49 5.44L87.35 25.56Q89.84 27.00 87.35 28.44L52.49 48.56Q50.00 50.00 47.51 48.56L12.65 28.44Q10.16 27.00 12.65 25.56Z\" fill=\"#ea3934\"></path><path d=\"M10.16 29.88Q10.16 27.00 12.65 28.44L47.51 48.56Q50.00 50.00 50.00 52.88L50.00 93.13Q50.00 96.00 47.51 94.56L12.65 74.44Q10.16 73.00 10.16 70.13Z\" fill=\"#a32824\"></path><path d=\"M50.00 52.88Q50.00 50.00 52.49 48.56L87.35 28.44Q89.84 27.00 89.84 29.88L89.84 70.13Q89.84 73.00 87.35 74.44L52.49 94.56Q50.00 96.00 50.00 93.13Z\" fill=\"#d1332e\"></path></g><g transform=\"matrix(39.837 -23.000 0 46 50 50)\"><g><circle cx=\"0.10099999999999998\" cy=\"0.10099999999999998\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.21499999999999997\" cy=\"0.10099999999999998\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.32899999999999996\" cy=\"0.10099999999999998\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.443\" cy=\"0.10099999999999998\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.5569999999999999\" cy=\"0.10099999999999998\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.671\" cy=\"0.10099999999999998\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.785\" cy=\"0.10099999999999998\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.899\" cy=\"0.10099999999999998\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.10099999999999998\" cy=\"0.21499999999999997\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.21499999999999997\" cy=\"0.21499999999999997\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.32899999999999996\" cy=\"0.21499999999999997\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.443\" cy=\"0.21499999999999997\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.5569999999999999\" cy=\"0.21499999999999997\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.671\" cy=\"0.21499999999999997\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.785\" cy=\"0.21499999999999997\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.899\" cy=\"0.21499999999999997\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.10099999999999998\" cy=\"0.32899999999999996\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.21499999999999997\" cy=\"0.32899999999999996\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.32899999999999996\" cy=\"0.32899999999999996\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.443\" cy=\"0.32899999999999996\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.5569999999999999\" cy=\"0.32899999999999996\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.671\" cy=\"0.32899999999999996\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.785\" cy=\"0.32899999999999996\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.899\" cy=\"0.32899999999999996\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.10099999999999998\" cy=\"0.443\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.21499999999999997\" cy=\"0.443\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.32899999999999996\" cy=\"0.443\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.443\" cy=\"0.443\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.5569999999999999\" cy=\"0.443\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.671\" cy=\"0.443\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.785\" cy=\"0.443\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.899\" cy=\"0.443\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.10099999999999998\" cy=\"0.5569999999999999\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.21499999999999997\" cy=\"0.5569999999999999\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.32899999999999996\" cy=\"0.5569999999999999\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.443\" cy=\"0.5569999999999999\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.5569999999999999\" cy=\"0.5569999999999999\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.671\" cy=\"0.5569999999999999\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.785\" cy=\"0.5569999999999999\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.899\" cy=\"0.5569999999999999\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.10099999999999998\" cy=\"0.671\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.21499999999999997\" cy=\"0.671\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.32899999999999996\" cy=\"0.671\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.443\" cy=\"0.671\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.5569999999999999\" cy=\"0.671\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.671\" cy=\"0.671\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.785\" cy=\"0.671\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.899\" cy=\"0.671\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.10099999999999998\" cy=\"0.785\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.21499999999999997\" cy=\"0.785\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.32899999999999996\" cy=\"0.785\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.443\" cy=\"0.785\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.5569999999999999\" cy=\"0.785\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.671\" cy=\"0.785\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.785\" cy=\"0.785\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.899\" cy=\"0.785\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.10099999999999998\" cy=\"0.899\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.21499999999999997\" cy=\"0.899\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.32899999999999996\" cy=\"0.899\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.443\" cy=\"0.899\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.5569999999999999\" cy=\"0.899\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.671\" cy=\"0.899\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.785\" cy=\"0.899\" r=\"0.042\" fill=\"#b42c28\"></circle><circle cx=\"0.899\" cy=\"0.899\" r=\"0.042\" fill=\"#b42c28\"></circle></g></g></g>",
+    hoparlor: "<g><g stroke=\"#23646b\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M47.51 5.44Q50.00 4.00 52.49 5.44L87.35 25.56Q89.84 27.00 87.35 28.44L52.49 48.56Q50.00 50.00 47.51 48.56L12.65 28.44Q10.16 27.00 12.65 25.56Z\" fill=\"#47ccd9\"></path><path d=\"M10.16 29.88Q10.16 27.00 12.65 28.44L47.51 48.56Q50.00 50.00 50.00 52.88L50.00 93.13Q50.00 96.00 47.51 94.56L12.65 74.44Q10.16 73.00 10.16 70.13Z\" fill=\"#318e97\"></path><path d=\"M50.00 52.88Q50.00 50.00 52.49 48.56L87.35 28.44Q89.84 27.00 89.84 29.88L89.84 70.13Q89.84 73.00 87.35 74.44L52.49 94.56Q50.00 96.00 50.00 93.13Z\" fill=\"#3fb6c2\"></path></g><g transform=\"matrix(39.837 -23.000 0 46 50 50)\"><g fill=\"#1a4c51\"><path d=\"M0.3300 0.4100H0.3300A0.0250 0.0250 0 0 1 0.3550 0.4350V0.5650A0.0250 0.0250 0 0 1 0.3300 0.5900H0.3300A0.0250 0.0250 0 0 1 0.3050 0.5650V0.4350A0.0250 0.0250 0 0 1 0.3300 0.4100Z\"></path><path d=\"M0.4150 0.3700H0.4150A0.0250 0.0250 0 0 1 0.4400 0.3950V0.6050A0.0250 0.0250 0 0 1 0.4150 0.6300H0.4150A0.0250 0.0250 0 0 1 0.3900 0.6050V0.3950A0.0250 0.0250 0 0 1 0.4150 0.3700Z\"></path><path d=\"M0.5000 0.3300H0.5000A0.0250 0.0250 0 0 1 0.5250 0.3550V0.6450A0.0250 0.0250 0 0 1 0.5000 0.6700H0.5000A0.0250 0.0250 0 0 1 0.4750 0.6450V0.3550A0.0250 0.0250 0 0 1 0.5000 0.3300Z\"></path><path d=\"M0.5850 0.3700H0.5850A0.0250 0.0250 0 0 1 0.6100 0.3950V0.6050A0.0250 0.0250 0 0 1 0.5850 0.6300H0.5850A0.0250 0.0250 0 0 1 0.5600 0.6050V0.3950A0.0250 0.0250 0 0 1 0.5850 0.3700Z\"></path><path d=\"M0.6700 0.4100H0.6700A0.0250 0.0250 0 0 1 0.6950 0.4350V0.5650A0.0250 0.0250 0 0 1 0.6700 0.5900H0.6700A0.0250 0.0250 0 0 1 0.6450 0.5650V0.4350A0.0250 0.0250 0 0 1 0.6700 0.4100Z\"></path></g></g></g>",
+    cevirmeli: "<g><g stroke=\"#83807c\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M47.51 5.44Q50.00 4.00 52.49 5.44L87.35 25.56Q89.84 27.00 87.35 28.44L52.49 48.56Q50.00 50.00 47.51 48.56L12.65 28.44Q10.16 27.00 12.65 25.56Z\" fill=\"#fffffd\"></path><path d=\"M10.16 29.88Q10.16 27.00 12.65 28.44L47.51 48.56Q50.00 50.00 50.00 52.88L50.00 93.13Q50.00 96.00 47.51 94.56L12.65 74.44Q10.16 73.00 10.16 70.13Z\" fill=\"#bab6b0\"></path><path d=\"M50.00 52.88Q50.00 50.00 52.49 48.56L87.35 28.44Q89.84 27.00 89.84 29.88L89.84 70.13Q89.84 73.00 87.35 74.44L52.49 94.56Q50.00 96.00 50.00 93.13Z\" fill=\"#efe9e2\"></path></g><g transform=\"matrix(39.837 -23.000 0 46 50 50)\"></g><g transform=\"translate(0.000 0.000) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(0.617 0.356) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(1.235 0.713) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(1.852 1.069) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(2.470 1.426) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(3.087 1.782) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(3.705 2.139) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(4.322 2.495) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(4.940 2.852) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(5.557 3.209) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(6.175 3.565) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(6.792 3.921) matrix(39.837 -23.000 0 46 50 50)\"><path d=\"M0.7187 0.4289Q0.8813 0.5000 0.7187 0.5711Q0.8084 0.7241 0.6352 0.6861Q0.6178 0.8626 0.5000 0.7300Q0.3822 0.8626 0.3648 0.6861Q0.1916 0.7241 0.2813 0.5711Q0.1187 0.5000 0.2813 0.4289Q0.1916 0.2759 0.3648 0.3139Q0.3822 0.1374 0.5000 0.2700Q0.6178 0.1374 0.6352 0.3139Q0.8084 0.2759 0.7187 0.4289Z\" transform=\"rotate(0 0.5 0.5)\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.02\" stroke-linejoin=\"round\"></path></g><g transform=\"translate(7.410 4.278) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.3\" fill=\"#b1aca7\" stroke=\"#94908c\" stroke-width=\"0.015\"></circle></g><g transform=\"translate(8.058 4.653) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.29948716593053937\" fill=\"#bab5b0\" stroke=\"#94908c\" stroke-width=\"0.015\"></circle></g><g transform=\"translate(8.707 5.027) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.29791574237499546\" fill=\"#c3beb8\" stroke=\"#94908c\" stroke-width=\"0.015\"></circle></g><g transform=\"translate(9.356 5.402) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.29517539514526253\" fill=\"#cbc6c0\" stroke=\"#94908c\" stroke-width=\"0.015\"></circle></g><g transform=\"translate(10.005 5.776) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.29103259033241446\" fill=\"#d4cfc9\" stroke=\"#94908c\" stroke-width=\"0.015\"></circle></g><g transform=\"translate(10.654 6.151) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.28499271061118825\" fill=\"#ddd8d1\" stroke=\"#94908c\" stroke-width=\"0.015\"></circle></g><g transform=\"translate(11.302 6.525) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.2757539376818856\" fill=\"#e6e0da\" stroke=\"#94908c\" stroke-width=\"0.015\"></circle></g><g transform=\"translate(11.951 6.900) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.25\" fill=\"#efe9e2\" stroke=\"#94908c\" stroke-width=\"0.015\"></circle></g><g transform=\"translate(11.951 6.900) matrix(39.837 -23.000 0 46 50 50)\" stroke=\"#83807c\" stroke-width=\"0.028\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.25\" fill=\"#f4eee7\"></circle><circle cx=\"0.46\" cy=\"0.45\" r=\"0.15\" fill=\"rgba(255,255,255,0.35)\" stroke=\"none\"></circle><circle cx=\"0.5\" cy=\"0.5\" r=\"0.1\" fill=\"#e3ddd7\" stroke=\"#bfbab5\" stroke-width=\"0.015\"></circle></g></g>",
+    mesafe: "<g><g stroke=\"#84726f\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M47.51 5.44Q50.00 4.00 52.49 5.44L87.35 25.56Q89.84 27.00 87.35 28.44L52.49 48.56Q50.00 50.00 47.51 48.56L12.65 28.44Q10.16 27.00 12.65 25.56Z\" fill=\"#ffe8e1\"></path><path d=\"M10.16 29.88Q10.16 27.00 12.65 28.44L47.51 48.56Q50.00 50.00 50.00 52.88L50.00 93.13Q50.00 96.00 47.51 94.56L12.65 74.44Q10.16 73.00 10.16 70.13Z\" fill=\"#bba19d\"></path><path d=\"M50.00 52.88Q50.00 50.00 52.49 48.56L87.35 28.44Q89.84 27.00 89.84 29.88L89.84 70.13Q89.84 73.00 87.35 74.44L52.49 94.56Q50.00 96.00 50.00 93.13Z\" fill=\"#f0cfc9\"></path></g><g transform=\"matrix(39.837 -23.000 0 46 50 50)\"><g transform=\"rotate(90 0.5 0.5)\"><path d=\"M0.5000 0.3350H0.5000A0.0600 0.0600 0 0 1 0.5600 0.3950V0.6050A0.0600 0.0600 0 0 1 0.5000 0.6650H0.5000A0.0600 0.0600 0 0 1 0.4400 0.6050V0.3950A0.0600 0.0600 0 0 1 0.5000 0.3350Z\" fill=\"#2a2524\"></path><circle cx=\"0.5\" cy=\"0.43\" r=\"0.038\" fill=\"#4b4543\"></circle><circle cx=\"0.5\" cy=\"0.57\" r=\"0.045\" fill=\"#4b4543\"></circle><circle cx=\"0.488\" cy=\"0.418\" r=\"0.011\" fill=\"#9a9391\"></circle><circle cx=\"0.486\" cy=\"0.556\" r=\"0.013\" fill=\"#9a9391\"></circle></g></g></g>",
+    motor: "<g><g stroke=\"#5c7768\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M47.51 5.44Q50.00 4.00 52.49 5.44L87.35 25.56Q89.84 27.00 87.35 28.44L52.49 48.56Q50.00 50.00 47.51 48.56L12.65 28.44Q10.16 27.00 12.65 25.56Z\" fill=\"#bcf2d4\"></path><path d=\"M10.16 29.88Q10.16 27.00 12.65 28.44L47.51 48.56Q50.00 50.00 50.00 52.88L50.00 93.13Q50.00 96.00 47.51 94.56L12.65 74.44Q10.16 73.00 10.16 70.13Z\" fill=\"#83a893\"></path><path d=\"M50.00 52.88Q50.00 50.00 52.49 48.56L87.35 28.44Q89.84 27.00 89.84 29.88L89.84 70.13Q89.84 73.00 87.35 74.44L52.49 94.56Q50.00 96.00 50.00 93.13Z\" fill=\"#a8d8bd\"></path></g><g transform=\"matrix(39.837 -23.000 0 46 50 50)\"></g><g transform=\"translate(0.000 0.000) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#7ca08c\" stroke=\"#688675\" stroke-width=\"0.02\"></circle></g><g transform=\"translate(0.996 0.575) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#7ca08c\" stroke=\"#688675\" stroke-width=\"0.02\"></circle></g><g transform=\"translate(1.992 1.150) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#7ca08c\" stroke=\"#688675\" stroke-width=\"0.02\"></circle></g><g transform=\"translate(2.988 1.725) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#7ca08c\" stroke=\"#688675\" stroke-width=\"0.02\"></circle></g><g transform=\"translate(3.984 2.300) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#7ca08c\" stroke=\"#688675\" stroke-width=\"0.02\"></circle></g><g transform=\"translate(4.980 2.875) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#7ca08c\" stroke=\"#688675\" stroke-width=\"0.02\"></circle></g><g transform=\"translate(5.976 3.450) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#7ca08c\" stroke=\"#688675\" stroke-width=\"0.02\"></circle></g><g transform=\"translate(6.972 4.025) matrix(39.837 -23.000 0 46 50 50)\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#7ca08c\" stroke=\"#688675\" stroke-width=\"0.02\"></circle></g><g transform=\"translate(7.967 4.600) matrix(39.837 -23.000 0 46 50 50)\"><g stroke=\"#5c7768\" stroke-width=\"0.028\"><circle cx=\"0.5\" cy=\"0.5\" r=\"0.27\" fill=\"#b2e5c8\"></circle><circle cx=\"0.5\" cy=\"0.5\" r=\"0.225\" fill=\"none\" stroke=\"#8ab19b\"></circle><g><circle cx=\"0.5\" cy=\"0.35\" r=\"0.046\" fill=\"#688675\"></circle><circle cx=\"0.5\" cy=\"0.65\" r=\"0.046\" fill=\"#688675\"></circle><circle cx=\"0.35\" cy=\"0.5\" r=\"0.046\" fill=\"#688675\"></circle><circle cx=\"0.65\" cy=\"0.5\" r=\"0.046\" fill=\"#688675\"></circle></g><circle cx=\"0.5\" cy=\"0.5\" r=\"0.032\" fill=\"#5c7768\"></circle></g></g></g>",
+    mikrofon: "<g><g stroke=\"#5b7482\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M47.51 5.44Q50.00 4.00 52.49 5.44L87.35 25.56Q89.84 27.00 87.35 28.44L52.49 48.56Q50.00 50.00 47.51 48.56L12.65 28.44Q10.16 27.00 12.65 25.56Z\" fill=\"#baecff\"></path><path d=\"M10.16 29.88Q10.16 27.00 12.65 28.44L47.51 48.56Q50.00 50.00 50.00 52.88L50.00 93.13Q50.00 96.00 47.51 94.56L12.65 74.44Q10.16 73.00 10.16 70.13Z\" fill=\"#81a5b8\"></path><path d=\"M50.00 52.88Q50.00 50.00 52.49 48.56L87.35 28.44Q89.84 27.00 89.84 29.88L89.84 70.13Q89.84 73.00 87.35 74.44L52.49 94.56Q50.00 96.00 50.00 93.13Z\" fill=\"#a6d3ec\"></path></g><g transform=\"matrix(39.837 -23.000 0 46 50 50)\"><g><circle cx=\"0.5\" cy=\"0.5\" r=\"0.205\" fill=\"none\" stroke=\"#465963\" stroke-width=\"0.034\"></circle><circle cx=\"0.5\" cy=\"0.5\" r=\"0.145\" fill=\"none\" stroke=\"#465963\" stroke-width=\"0.028\"></circle><circle cx=\"0.5692820323027551\" cy=\"0.54\" r=\"0.026\" fill=\"#465963\"></circle><circle cx=\"0.5\" cy=\"0.58\" r=\"0.026\" fill=\"#465963\"></circle><circle cx=\"0.4307179676972449\" cy=\"0.54\" r=\"0.026\" fill=\"#465963\"></circle><circle cx=\"0.4307179676972449\" cy=\"0.46\" r=\"0.026\" fill=\"#465963\"></circle><circle cx=\"0.5\" cy=\"0.42\" r=\"0.026\" fill=\"#465963\"></circle><circle cx=\"0.5692820323027551\" cy=\"0.45999999999999996\" r=\"0.026\" fill=\"#465963\"></circle><circle cx=\"0.5\" cy=\"0.5\" r=\"0.026\" fill=\"#465963\"></circle></g></g></g>",
+    hareket: "<g><g stroke=\"#867456\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M47.51 5.44Q50.00 4.00 52.49 5.44L87.35 25.56Q89.84 27.00 87.35 28.44L52.49 48.56Q50.00 50.00 47.51 48.56L12.65 28.44Q10.16 27.00 12.65 25.56Z\" fill=\"#ffecaf\"></path><path d=\"M10.16 29.88Q10.16 27.00 12.65 28.44L47.51 48.56Q50.00 50.00 50.00 52.88L50.00 93.13Q50.00 96.00 47.51 94.56L12.65 74.44Q10.16 73.00 10.16 70.13Z\" fill=\"#bea57a\"></path><path d=\"M50.00 52.88Q50.00 50.00 52.49 48.56L87.35 28.44Q89.84 27.00 89.84 29.88L89.84 70.13Q89.84 73.00 87.35 74.44L52.49 94.56Q50.00 96.00 50.00 93.13Z\" fill=\"#f3d39c\"></path></g><g transform=\"matrix(39.837 -23.000 0 46 50 50)\"></g></g>",
+    renk: "<g><g stroke=\"#876f20\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M47.51 5.44Q50.00 4.00 52.49 5.44L87.35 25.56Q89.84 27.00 87.35 28.44L52.49 48.56Q50.00 50.00 47.51 48.56L12.65 28.44Q10.16 27.00 12.65 25.56Z\" fill=\"#ffe142\"></path><path d=\"M10.16 29.88Q10.16 27.00 12.65 28.44L47.51 48.56Q50.00 50.00 50.00 52.88L50.00 93.13Q50.00 96.00 47.51 94.56L12.65 74.44Q10.16 73.00 10.16 70.13Z\" fill=\"#bf9d2e\"></path><path d=\"M50.00 52.88Q50.00 50.00 52.49 48.56L87.35 28.44Q89.84 27.00 89.84 29.88L89.84 70.13Q89.84 73.00 87.35 74.44L52.49 94.56Q50.00 96.00 50.00 93.13Z\" fill=\"#f5c93b\"></path></g><g transform=\"matrix(39.837 -23.000 0 46 50 50)\"><g transform=\"rotate(90 0.5 0.5)\"><path d=\"M0.5000 0.3350H0.5000A0.0600 0.0600 0 0 1 0.5600 0.3950V0.6050A0.0600 0.0600 0 0 1 0.5000 0.6650H0.5000A0.0600 0.0600 0 0 1 0.4400 0.6050V0.3950A0.0600 0.0600 0 0 1 0.5000 0.3350Z\" fill=\"#2a2524\"></path><circle cx=\"0.5\" cy=\"0.43\" r=\"0.038\" fill=\"#4b4543\"></circle><circle cx=\"0.5\" cy=\"0.57\" r=\"0.045\" fill=\"#4b4543\"></circle><circle cx=\"0.488\" cy=\"0.418\" r=\"0.011\" fill=\"#9a9391\"></circle><circle cx=\"0.486\" cy=\"0.556\" r=\"0.013\" fill=\"#9a9391\"></circle></g></g></g>",
+  };
+  const CUBE_NAMES = { ekran: "Ekran Taktosu", hoparlor: "Hoparlör Taktosu", cevirmeli: "Çevirmeli Takto", mesafe: "Mesafe Taktosu", motor: "Motor Taktosu", mikrofon: "Mikrofon Taktosu", hareket: "Hareket Taktosu", renk: "Renk Taktosu" };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const md = (s) => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`(.+?)`/g, "<code>$1</code>")
+    .replace(/_\{(.+?)\}/g, "<sub>$1</sub>")
+    .replace(/\^\{(.+?)\}/g, "<sup>$1</sup>");
+  const list = (cls, items, mark) => `<ul class="${cls}">${(items ?? []).map((t, i) => `<li>${mark(i)}<span>${md(t)}</span></li>`).join("")}</ul>`;
+  const coin = (i) => `<span class="ls-coin">${i + 1}</span>`;
+
+  // ---------- resimler ----------
+  const cube = (role, size) => `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${CUBES[role] ?? CUBES.renk}</svg>`;
+  function chain(roles, size) {
+    return `<div class="ls-chain">${roles.map((r) => `<figure>${cube(r, size)}<figcaption>${esc(CUBE_NAMES[r] ?? r)}</figcaption></figure>`).join("")}</div>`;
+  }
+  function tower(roles, h) {
+    const n = roles.length, vb = 100 + 46 * (n - 1), k = h / vb;
+    const g = roles.map((r, i) => `<g transform="translate(0 ${46 * i})">${CUBES[r] ?? CUBES.renk}</g>`).reverse().join("");
+    const names = roles.map((r, i) => `<li style="top:${(52 + 46 * i) * k}px">${esc(CUBE_NAMES[r] ?? r)}</li>`).join("");
+    return `<div class="ls-tower"><svg viewBox="0 0 100 ${vb}" width="${100 * k}" height="${h}" aria-hidden="true">${g}</svg><ul class="ls-tower-names">${names}</ul></div>`;
+  }
+  function led(rows, size) {
+    let d = "";
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++)
+      d += `<rect x="${5.5 + x * 10}" y="${5.5 + y * 10}" width="7" height="7" rx="1.8" class="${(rows[y] ?? "")[x] === "#" ? "ls-led-on" : "ls-led-off"}"/>`;
+    return `<svg viewBox="0 0 88 88" width="${size}" height="${size}"><rect width="88" height="88" rx="10" class="ls-led-panel"/>${d}</svg>`;
+  }
+  let uid = 0;
+  function flask(f) {
+    const id = "f" + ++uid, body = "M80 24H120V92L178 218Q190 246 160 246H40Q10 246 22 218L80 92Z";
+    return `<figure><svg viewBox="0 0 200 260"><clipPath id="${id}"><path d="${body}"/></clipPath>
+      <path d="${body}" fill="#fff"/>
+      <g clip-path="url(#${id})"><rect x="0" y="150" width="200" height="110" fill="${esc(f.renk ?? "#fff")}"/>
+      <path d="M128 150H200V260H150Z" fill="#2b2a24" opacity=".09"/><path d="M0 150H200" stroke="#55504a" stroke-width="4" opacity=".45"/></g>
+      <path d="${body}" fill="none" stroke="#55504a" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="70" y="12" width="60" height="14" rx="7" fill="#fff" stroke="#55504a" stroke-width="6"/></svg>${f.ad ? `<figcaption>${md(f.ad)}</figcaption>` : ""}</figure>`;
+  }
+  function chart(g) {
+    const W = 860, H = 600, L = 120, R = 40, T = 70, B = 100;
+    const xs = g.x, ys = g.y, x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const step = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 5, 10].map((m) => m * p).find((s) => v / s <= 5); };
+    const ys1 = Math.max(...ys, 1), sy = step(ys1), y1 = Math.ceil(ys1 / sy) * sy;
+    const px = (x) => L + ((x - x0) / (x1 - x0 || 1)) * (W - L - R), py = (y) => H - B - (y / y1) * (H - T - B);
+    let s = "";
+    for (let y = 0; y <= y1; y += sy) s += `<path class="gr" d="M${L} ${py(y)}H${W - R}"/><text x="${L - 18}" y="${py(y) + 10}" text-anchor="end">${y}</text>`;
+    const sx = step(x1 - x0 || 1);
+    for (let x = Math.ceil(x0 / sx) * sx; x <= x1; x += sx) s += `<text x="${px(x)}" y="${H - B + 40}" text-anchor="middle">${x}</text>`;
+    s += `<path class="ax" d="M${L} ${T - 20}V${H - B}H${W - R}"/>`;
+    s += `<path class="ln" d="M${xs.map((x, i) => `${px(x)} ${py(ys[i])}`).join("L")}"/>`;
+    s += xs.map((x, i) => `<circle class="pt" cx="${px(x)}" cy="${py(ys[i])}" r="10"/>`).join("");
+    if (g.isaret != null && xs[g.isaret] != null) {
+      const cx = px(xs[g.isaret]), cy = py(ys[g.isaret]);
+      s += `<circle class="mk" cx="${cx}" cy="${cy}" r="26"/>`;
+      if (g.isaretAd) s += `<text class="mkt" x="${cx - 40}" y="${cy + 12}" text-anchor="end">${esc(g.isaretAd)}</text>`;
+    }
+    if (g.xAd) s += `<text x="${(L + W - R) / 2}" y="${H - 12}" text-anchor="middle">${esc(g.xAd)}</text>`;
+    if (g.yAd) s += `<text x="${L - 96}" y="${T - 34}">${esc(g.yAd)}</text>`;
+    return `<svg class="ls-chart" viewBox="0 0 ${W} ${H}" width="${W}">${s}</svg>`;
+  }
+  const PY = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(for|in|if|elif|else|while|def|return|import|from|break|continue|and|or|not|True|False|None)\b|\b(\d+(?:\.\d+)?)\b/g;
+  function pyFig(code) {
+    const lines = String(code).replace(/^\n+|\s+$/g, "").split("\n");
+    const hl = (l) => { let o = "", at = 0; for (const m of l.matchAll(PY)) { o += esc(l.slice(at, m.index)) + `<span class="py-${m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n"}">${esc(m[0])}</span>`; at = m.index + m[0].length; } return o + esc(l.slice(at)); };
+    return `<pre class="ls-py" data-len="${Math.max(...lines.map((l) => l.length))}" data-rows="${lines.length}"><code>${lines.map((l) => `<span class="py-line">${hl(l) || " "}</span>`).join("")}</code></pre>`;
+  }
+  function art(a, size = 300) {
+    if (!a) return "";
+    if (a.takto) return a.kule ? tower(a.takto, Math.min(620, 300 + 150 * (a.takto.length - 1))) : chain(a.takto, a.takto.length > 1 ? size : Math.round(size * 1.4));
+    if (a.erlen) return `<div class="ls-flasks n${a.erlen.length}">${a.erlen.map(flask).join("")}</div>`;
+    if (a.grafik) return chart(a.grafik);
+    if (a.led) return led(a.led, 520);
+    if (a.py) return pyFig(a.py);
+    if (a.svg) return `<div class="ls-own">${a.svg}</div>`;
+    return "";
+  }
+  const side = (a, size) => `<div class="ls-side">${art(a, size)}</div>`;
+  const lead = (sl) => (sl.lead ? `<p class="ls-lead">${md(sl.lead)}</p>` : "");
+  const head = (sl) => `<div class="ls-task-head"><h2>${md(sl.title)}</h2>${sl.minutes ? `<button class="ls-pill big ls-timer-btn" data-min="${sl.minutes}">${sl.minutes} dakika</button>` : ""}</div>${lead(sl)}`;
+  const GLYPH = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M9.5 3h5M10 3v6l-5 9.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/></svg>`;
+
+  // ---------- slayt türleri ----------
+  const KIND = {
+    title: (sl) => `<div class="ls-title-grid"><div class="ls-title-text">
+        <div class="ls-badges">${D.label ? `<span class="ls-card-no">${esc(D.label)}</span>` : ""}${D.badge ? `<span class="ls-concept"><i>${GLYPH}</i>${esc(D.badge)}</span>` : ""}</div>
+        <h1>${md(sl.title)}</h1>${sl.subtitle ? `<p class="ls-sub">${md(sl.subtitle)}</p>` : ""}</div>${side(sl.art, 240)}</div>`,
+    ask: (sl) => `<div class="ls-ask${sl.art ? "" : " solo"}">${sl.art ? side(sl.art, 300) : ""}<div><p class="ls-question">${md(sl.question)}</p>${sl.hint ? `<p class="ls-hint">${md(sl.hint)}</p>` : ""}</div></div>`,
+    quiz: (sl) => `<p class="ls-question">${md(sl.question)}</p><div class="ls-quiz-grid${sl.art ? "" : " solo"}">${sl.art ? side(sl.art, 260) : ""}<div>
+        <ul class="ls-quiz">${sl.options.map((o, i) => `<li><button class="ls-option${i === sl.answer ? " correct" : ""}"><span class="ls-coin">${"ABCD"[i]}</span><span>${md(o)}</span></button></li>`).join("")}</ul>
+        <p class="ls-explain" hidden>${md(sl.explain)}</p></div></div>`,
+    goal: (sl) => `<h2>${md(sl.title)}</h2>${list("ls-goal ls-fill", sl.items, coin)}`,
+    concept: (sl) => `<h2>${md(sl.title)}</h2><div class="ls-concept-grid${sl.art ? "" : " solo"}"><div class="ls-text"><p>${md(sl.text)}</p>
+        ${sl.terms ? `<dl class="ls-terms">${sl.terms.map((t) => `<div><span class="ls-term-mark"></span><dt>${md(t.term)}</dt><dd>${md(t.def)}</dd></div>`).join("")}</dl>` : ""}</div>${sl.art ? side(sl.art, 380) : ""}</div>`,
+    build: (sl) => `<h2>${md(sl.title)}</h2><div class="ls-build">${tower(sl.cubes, Math.min(620, 320 + 150 * (sl.cubes.length - 1)))}<ol class="ls-steps">${(sl.items ?? []).map((t, i) => `<li>${coin(i)}<span>${md(t)}</span></li>`).join("")}</ol></div>`,
+    code: (sl) => `<h2>${md(sl.title)}</h2><div class="ls-code-grid">${side({ py: sl.py })}<ol class="ls-steps">${(sl.steps ?? []).map((t, i) => `<li>${coin(i)}<span>${md(t)}</span></li>`).join("")}</ol></div>`,
+    task: (sl) => `${head(sl)}<div class="ls-code-grid ls-task-grid${sl.art ? "" : " solo"}">${sl.art ? side(sl.art, 260) : ""}${list(sl.art ? "ls-task" : "ls-task ls-fill", sl.items, () => `<span class="ls-box"></span>`)}</div>`,
+    table: (sl) => `${head(sl)}<div class="ls-table-wrap"><table class="ls-table"><thead><tr>${sl.columns.map((c) => `<th>${md(c)}</th>`).join("")}</tr></thead><tbody>
+        ${[...(sl.rows ?? []), ...Array.from({ length: sl.blank ?? 0 }, () => sl.columns.map(() => ""))].map((r) => `<tr>${sl.columns.map((_, i) => `<td>${md(r[i] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`,
+    embed: (sl) => `${head(sl)}<iframe class="ls-embed" sandbox="allow-scripts" srcdoc="${esc(`<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Rubik:wght@800&display=swap" rel="stylesheet">` + sl.html)}"></iframe>`,
+    end: (sl) => `<div class="ls-end-grid"><h2 class="ls-end-title">${md(sl.title)}</h2>${list("ls-end", sl.items, () => `<span class="ls-check">✓</span>`)}${sl.text ? `<p class="ls-text">${md(sl.text)}</p>` : ""}</div>`,
+  };
+  const frame = (sl, i) => `<section class="ls-slide ls-kind-${sl.kind} ls-sys2"><span class="ls-slide-top"></span>${(KIND[sl.kind] ?? (() => `<h2>Bilinmeyen slayt türü: ${esc(sl.kind)}</h2>`))(sl)}
+    <footer class="ls-slide-foot"><span class="ls-foot-brand"><img src="${LOGO}" alt="takto" onerror="this.outerHTML='<b class=ls-foot-logo>takto</b>'"><span>${esc([D.label, D.title].filter(Boolean).join(" · "))}</span></span><span>${i + 1} / ${S.length}</span></footer></section>`;
+
+  // ---------- sığdırma ----------
+  const over = (el) => el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2;
+  function fit(root) {
+    const slide = root.querySelector(".ls-slide");
+    for (const pre of root.querySelectorAll(".ls-py")) {
+      const w = pre.parentElement.clientWidth - 58, rows = +pre.dataset.rows;
+      pre.style.fontSize = Math.max(20, Math.min(40, Math.floor(w / (+pre.dataset.len * 0.602)), Math.floor(560 / (rows * 1.45)))) + "px";
+    }
+    for (const el of root.querySelectorAll(".ls-fill, .ls-end-grid")) for (const c of ["m", "s", "xs"]) { if (!over(el) && !over(slide)) break; el.classList.remove("m", "s", "xs"); el.classList.add(c); }
+    const grid = root.querySelector(".ls-concept-grid");
+    if (grid) for (const c of ["mid", "long"]) { if (!over(grid) && !over(slide)) break; grid.classList.remove("mid"); grid.classList.add(c); }
+    return over(slide) || [...root.querySelectorAll(".ls-concept-grid, .ls-code-grid, .ls-quiz-grid, .ls-build, .ls-fill, .ls-end-grid, .ls-table-wrap")].some(over);
+  }
+
+  // ---------- gösterim ----------
+  const show = $("show"), stage = $("stage");
+  if (D.color) show.style.setProperty("--cat", D.color);
+  document.title = D.title + " · Takto ders sunumu";
+  let at = Math.min(S.length, Math.max(1, parseInt(location.hash.slice(1)) || 1)) - 1, tick = 0;
+  function go(i) {
+    at = Math.min(S.length - 1, Math.max(0, i));
+    clearInterval(tick);
+    stage.innerHTML = frame(S[at], at);
+    fit(stage);
+    // gömülü sayfadan çıkınca klavye yeniden sunumda olsun
+    const fr = stage.querySelector("iframe");
+    if (fr) fr.addEventListener("mouseleave", () => { fr.blur(); focus(); });
+    $("count").textContent = `${at + 1} / ${S.length}`;
+    $("notes").innerHTML = `<b>Öğretmen notu</b>${md(S[at].notes ?? "Bu slaytta not yok.")}`;
+    history.replaceState(null, "", "#" + (at + 1));
+  }
+  const scale = () => show.style.setProperty("--s", Math.min(innerWidth / 1920, innerHeight / 1080));
+  addEventListener("resize", scale);
+
+  stage.addEventListener("click", (e) => {
+    const opt = e.target.closest(".ls-option"), timer = e.target.closest(".ls-timer-btn");
+    if (opt) { opt.closest(".ls-quiz").classList.add("revealed"); const ex = stage.querySelector(".ls-explain"); if (ex) ex.hidden = false; }
+    if (timer) {
+      if (timer.classList.contains("run")) { timer.classList.toggle("paused"); return; }
+      let left = +timer.dataset.min * 60;
+      const draw = () => (timer.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`);
+      timer.classList.add("run"); draw();
+      tick = setInterval(() => {
+        if (timer.classList.contains("paused")) return;
+        if (--left <= 0) { clearInterval(tick); timer.classList.add("done"); timer.textContent = "Süre doldu"; } else draw();
+      }, 1000);
+    }
+  });
+
+  // ---------- denetim sayfası ----------
+  const words = (s) => String(s ?? "").replace(/[*`]/g, "").split(/\s+/).filter(Boolean).length;
+  const BUDGET = { ask: [8, 24], goal: [10, 24], quiz: [12, 30], concept: [22, 50], task: [15, 55], end: [8, 45] };
+  function check(sl) {
+    const out = [];
+    let n = words(sl.text) + words(sl.question) + words(sl.hint) + words(sl.subtitle) + words(sl.lead);
+    for (const t of [...(sl.items ?? []), ...(sl.kind === "quiz" ? sl.options : [])]) n += words(t);
+    for (const t of sl.terms ?? []) n += words(t.term) + words(t.def);
+    const b = BUDGET[sl.kind];
+    if (b) out.push([n < b[0] || n > b[1] ? "bad" : "ok", `${n} sözcük${n > b[1] ? ` · en çok ${b[1]}` : n < b[0] ? ` · en az ${b[0]}` : ""}`]);
+    if ((sl.terms?.length ?? 0) > 2) out.push(["bad", "en çok iki tanım"]);
+    if (sl.kind === "task" && (sl.items?.length ?? 0) > 5) out.push(["bad", "en çok 5 madde"]);
+    if (words(sl.lead) > 14) out.push(["bad", "görev cümlesi en çok 14 sözcük"]);
+    if (sl.kind === "quiz" && (sl.answer == null || !sl.options?.[sl.answer])) out.push(["bad", "doğru seçenek yok"]);
+    return out;
+  }
+  function overview() {
+    const all = $("all");
+    all.innerHTML = `<h3>${esc(D.title)}: bütün slaytlar</h3><p>Kırmızı etiket kalmamalı. Slayta tıklayınca oraya gider, G ya da Esc ile kapanır.</p><div class="ls-all-grid">${S.map((sl, i) =>
+      `<div class="ls-thumb" data-i="${i}"><div class="ls-thumb-view"><div class="ls-stage">${frame(sl, i)}</div></div><div class="ls-thumb-info"><span>${i + 1} · ${esc(sl.kind)}</span></div></div>`).join("")}</div>`;
+    all.querySelectorAll(".ls-thumb").forEach((t, i) => {
+      const marks = check(S[i]);
+      if (fit(t.querySelector(".ls-stage"))) marks.unshift(["bad", "taşıyor"]);
+      t.querySelector(".ls-thumb-info").insertAdjacentHTML("beforeend", marks.map(([c, m]) => `<span class="${c}">${m}</span>`).join(""));
+    });
+  }
+  function toggleAll(on = !show.classList.contains("all")) { show.classList.toggle("all", on); if (on) overview(); else $("all").innerHTML = ""; }
+  $("all").addEventListener("click", (e) => { const t = e.target.closest(".ls-thumb"); if (t) { toggleAll(false); go(+t.dataset.i); } });
+
+  // ---------- kumanda ----------
+  const DO = {
+    next: () => go(at + 1), prev: () => go(at - 1), all: () => toggleAll(),
+    notes: () => ($("notes").hidden = !$("notes").hidden),
+    full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()),
+  };
+  document.querySelector(".ls-bar").addEventListener("click", (e) => DO[e.target.dataset.do]?.());
+  addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === "Escape") return toggleAll(false);
+    if (k === "g" || k === "G") return DO.all();
+    if (show.classList.contains("all")) return;
+    if (k === "ArrowRight" || k === " " || k === "PageDown" || k === "Enter") { e.preventDefault(); DO.next(); }
+    else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") { e.preventDefault(); DO.prev(); }
+    else if (k === "n" || k === "N") DO.notes();
+    else if (k === "f" || k === "F") DO.full();
+    else if (k === "Home") go(0);
+    else if (k === "End") go(S.length - 1);
+  });
+  let idle = 0;
+  const wake = () => { show.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => show.classList.add("idle"), 2500); };
+  addEventListener("mousemove", wake);
+  wake();
+
+  scale();
+  const openAll = location.hash === "#hepsi";
+  const start = () => { go(at); if (openAll) toggleAll(true); };
+  (document.fonts?.ready ?? Promise.resolve()).then(start, start);
+})();
+</script>
+</body>
+</html>
